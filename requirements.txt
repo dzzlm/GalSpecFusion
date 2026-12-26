@@ -1,0 +1,12 @@
+torch>=2.0
+torchvision
+numpy
+pandas
+pyyaml
+tqdm
+Pillow
+opencv-python-headless
+scikit-learn
+scipy
+matplotlib
+requests

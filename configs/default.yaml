@@ -1,0 +1,84 @@
+# AION-CLIP Fusion Model Configuration
+# 精确对齐 AstroCLIP checkpoint 架构
+
+model:
+  name: "AION-CLIP-Fusion"
+
+  # Image Encoder: DINOv2 ViT-L/12 (与 checkpoint 一致)
+  image_encoder:
+    img_size: 144              # Legacy Survey 裁剪尺寸
+    patch_size: 12             # DINOv2 ViT-L patch size
+    in_channels: 3             # AstroCLIP 使用 g,r,z 三波段
+    embed_dim: 1024            # ViT-Large
+    depth: 24                  # 4 blocks × 6 sub-blocks
+    num_heads: 16
+    align_dim: 1024            # 对齐输出维度
+
+  # Spectrum Encoder: GPT-2 style (与 checkpoint 一致)
+  spectrum_encoder:
+    input_dim: 22              # 光谱 tokenization 后的特征维度
+    embed_dim: 768
+    max_len: 800               # 最大序列长度
+    depth: 6                   # 6 transformer blocks
+    num_heads: 12
+    align_dim: 1024
+
+  # 跨模态对齐 (已内置在 encoder.cross_attention 中)
+  alignment:
+    temperature: 0.07
+
+  # 图像→光谱特征桥接 (李萍论文)
+  spec_bridge:
+    output_dim: 1024           # 与 align_dim 一致
+    hidden_dims: [2048, 2048, 1024]
+
+  # 多模态融合
+  fusion:
+    method: "cross_attention"
+    num_heads: 8
+    fusion_dim: 512
+    dropout: 0.1
+
+  # 回归头
+  regression:
+    hidden_dims: [256, 128]
+    output_dim: 2              # [age, metallicity]
+    dropout: 0.2
+
+training:
+  phase1:
+    enabled: true
+    epochs: 30
+    batch_size: 32             # ViT-L 较大, 减小 batch
+    learning_rate: 5.0e-5
+    weight_decay: 0.05
+    mask_ratio: 0.5
+
+  phase2:
+    enabled: true
+    epochs: 80
+    batch_size: 128
+    learning_rate: 3.0e-5
+    weight_decay: 0.1
+
+  phase3:
+    enabled: true
+    epochs: 60
+    batch_size: 32
+    learning_rate: 1.0e-4
+    weight_decay: 0.01
+
+  phase4:
+    enabled: true
+    epochs: 150
+    batch_size: 32
+    learning_rate: 5.0e-5
+    weight_decay: 0.05
+
+data:
+  sdss_root: "data/sdss_dr7"
+
+# 预训练权重
+pretrained:
+  astroclip_ckpt: "../astroclip_clean_state_dict.pt"
+  aion1_ckpt: null

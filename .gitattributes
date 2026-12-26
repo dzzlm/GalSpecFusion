@@ -1,0 +1,2 @@
+# 保持原始字节，避免 Windows 上 LF->CRLF 转换破坏 CHECKSUMS.sha256 校验
+* -text
